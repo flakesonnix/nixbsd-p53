@@ -1,0 +1,14 @@
+{
+  "nixbsd-p53": {
+    "enabled": 1,
+    "hidden": false,
+    "description": "NixBSD p53: dwl-scroll, st-wayland, config-checks, console image",
+    "type": 1,
+    "flake": "git+file:///run/hydra-src/nixbsd-p53?ref=main",
+    "checkinterval": 900,
+    "schedulingshares": 100,
+    "enableemail": false,
+    "emailoverride": "",
+    "keepnr": 5
+  }
+}

@@ -1,0 +1,47 @@
+--- a/launcher.c
++++ b/launcher.c
+@@ -3,6 +3,10 @@
+  * scene buffer; desktop activation runs in a fresh helper to keep GIO's D-Bus
+  * and process-launching work outside the compositor event loop. */
+ #include <cairo.h>
++#include <limits.h>
++#ifdef __FreeBSD__
++#include <sys/sysctl.h>
++#endif
+ #include <drm_fourcc.h>
+ #include <pango/pangocairo.h>
+ #include <wlr/interfaces/wlr_buffer.h>
+@@ -214,6 +218,24 @@
+ 	launcherrender();
+ }
+ 
++/* Absolute path of this binary for the activation helper. Linux: /proc/self/exe.
++ * FreeBSD: KERN_PROC_PATHNAME sysctl (no procfs mount required). Fallback:
++ * plain name, resolved through PATH by execlp below. */
++static const char *
++launcherexe(void)
++{
++	static char exe[PATH_MAX];
++#if defined(__FreeBSD__)
++	size_t len = sizeof(exe);
++	if (sysctlbyname("KERN_PROC_PATHNAME", exe, &len, NULL, 0) == 0 && len > 1)
++		return exe;
++#elif defined(__linux__)
++	if (readlink("/proc/self/exe", exe, sizeof(exe) - 1) > 0)
++		return exe;
++#endif
++	return "dwl-scroll";
++}
++
+ static void
+ launcherlaunch(void)
+ {
+@@ -230,7 +252,7 @@
+ 	if (pid == 0) {
+ 		dup2(STDERR_FILENO, STDOUT_FILENO);
+ 		setsid();
+-		execl("/proc/self/exe", "dwl-scroll", "-a", id, (char *)NULL);
++		execlp(launcherexe(), "dwl-scroll", "-a", id, (char *)NULL);
+ 		_exit(127);
+ 	}
+ 	if (pid < 0) {
