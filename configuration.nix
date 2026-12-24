@@ -21,9 +21,12 @@
   # (p53-console) contains no Meson packages and is unaffected.
   nixpkgs.overlays = [
     (final: prev: {
-      mesonEmulatorHook = prev.makeSetupHook { name = "mesonEmulatorHook"; } ''
-        :
-      '';
+      # NOTE: makeSetupHook needs a script PATH — an inline string is
+      # spliced into buildCommand verbatim (`cp :` + newline), which
+      # fails every consumer drv at build time. Materialise via writeText.
+      mesonEmulatorHook = prev.makeSetupHook { name = "mesonEmulatorHook"; } (
+        prev.writeText "meson-emulator-hook.sh" ":\n"
+      );
     })
   ];
   system.stateVersion = "26.11";
