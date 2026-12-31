@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
         with:
-          extra-config: |
+          extra_nix_config: |
             experimental-features = nix-command flakes
       - name: Evaluate console + desktop toplevels
         run: |
@@ -30,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: cachix/install-nix-action@v31
         with:
-          extra-config: |
+          extra_nix_config: |
             experimental-features = nix-command flakes
       # Cross-build from Linux: .#image goes through asLinuxBuild.
       # (Building the native .#nixosConfigurations.p53-console toplevel
