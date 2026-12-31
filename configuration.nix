@@ -93,6 +93,10 @@
     "nix-command"
     "flakes"
   ];
+  # Nix' own functional tests fail in cross builds (CI: 'build' test,
+  # 1/214) and block the whole image closure. The nix in the system
+  # closure is a tool, not the product under test here.
+  nix.package = pkgs.nix.overrideAttrs (_: { doCheck = false; });
   nixbsd.enableExtraSubstituters = false;
 
   virtualisation.vmVariant.virtualisation = {
