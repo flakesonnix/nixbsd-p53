@@ -1,0 +1,56 @@
+name: build-nixbsd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  eval-checks:
+    name: Eval both configurations
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra-config: |
+            experimental-features = nix-command flakes
+      - name: Evaluate console + desktop toplevels
+        run: |
+          nix eval --impure .#nixosConfigurations.p53-console.config.system.build.toplevel.drvPath
+          nix eval --impure .#nixosConfigurations.p53.config.system.build.toplevel.drvPath
+
+  build-console:
+    name: Build NixBSD console image (cross) + push to Cachix
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra-config: |
+            experimental-features = nix-command flakes
+      # Cross-build from Linux: .#image goes through asLinuxBuild.
+      # (Building the native .#nixosConfigurations.p53-console toplevel
+      # directly fails on Linux with a platform mismatch in
+      # bootstrap-archive -- use the image output instead.)
+      - name: Build console image
+        run: nix build --impure --max-jobs 4 --cores 4 .#image --out-link result-image
+      - name: Push closure to Cachix (meow)
+        env:
+          CACHIX_AUTH_TOKEN: ${{ secrets.CACHIX_AUTH_TOKEN }}
+        run: |
+          if [ -n "$CACHIX_AUTH_TOKEN" ]; then
+            nix shell nixpkgs#cachix -c cachix push meow $(nix-store --query --requisites ./result-image)
+          else
+            echo "::warning::CACHIX_AUTH_TOKEN secret not set - skipping push. Add the meow auth token under Settings > Secrets and variables > Actions."
+          fi
+      - name: Upload console image artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: nixbsd-console-image
+          path: result-image/nixbsd-disk-image.qcow2
+          retention-days: 7
+          if-no-files-found: warn
